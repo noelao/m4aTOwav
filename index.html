@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimalist Audio Converter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+    <style>
+        .drag-active { border-color: #4f46e5 !important; background-color: #18181b; }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center font-sans">
+
+    <div class="max-w-md w-full p-8 bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-800">
+        <h1 class="text-xl font-bold mb-2 tracking-tight">Audio Converter</h1>
+        <p class="text-zinc-500 text-sm mb-6">Convert M4A ke WAV secara lokal di browser.</p>
+        
+        <div id="dropZone" class="border-2 border-dashed border-zinc-700 rounded-2xl p-10 text-center cursor-pointer hover:border-indigo-500 hover:bg-zinc-800 transition-all mb-6">
+            <p id="dropText" class="text-zinc-400">Seret file .m4a ke sini atau klik untuk pilih</p>
+            <input type="file" id="uploader" accept="audio/m4a" class="hidden">
+        </div>
+
+        <button id="convertBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-3 rounded-lg transition-colors hidden">
+            Convert to WAV
+        </button>
+
+        <div id="status" class="mt-4 text-sm text-zinc-400 text-center"></div>
+        <a id="downloadLink" class="hidden mt-4 w-full text-center bg-zinc-800 hover:bg-zinc-700 py-3 rounded-lg font-medium text-indigo-400">Download Hasil</a>
+    </div>
+
+    <script>
+        const { createFFmpeg, fetchFile } = FFmpeg;
+        const ffmpeg = createFFmpeg({ log: false });
+
+        const dropZone = document.getElementById('dropZone');
+        const uploader = document.getElementById('uploader');
+        const convertBtn = document.getElementById('convertBtn');
+        const status = document.getElementById('status');
+        const downloadLink = document.getElementById('downloadLink');
+        const dropText = document.getElementById('dropText');
+
+        // Logic UI
+        dropZone.onclick = () => uploader.click();
+        
+        uploader.onchange = (e) => {
+            if (e.target.files.length) {
+                dropText.innerText = e.target.files[0].name;
+                convertBtn.classList.remove('hidden');
+            }
+        };
+
+        // Drag & Drop
+        ['dragover', 'dragleave', 'drop'].forEach(evt => {
+            dropZone.addEventListener(evt, e => e.preventDefault());
+        });
+
+        dropZone.addEventListener('dragover', () => dropZone.classList.add('drag-active'));
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-active'));
+        dropZone.addEventListener('drop', e => {
+            dropZone.classList.remove('drag-active');
+            const files = e.dataTransfer.files;
+            if (files.length) {
+                uploader.files = files;
+                dropText.innerText = files[0].name;
+                convertBtn.classList.remove('hidden');
+            }
+        });
+
+        // Conversion Logic
+        convertBtn.onclick = async () => {
+            const file = uploader.files[0];
+            status.innerText = 'Loading engine... (Tunggu sebentar)';
+            
+            if (!ffmpeg.isLoaded()) await ffmpeg.load();
+
+            status.innerText = 'Converting...';
+            ffmpeg.FS('writeFile', 'input.m4a', await fetchFile(file));
+            await ffmpeg.run('-i', 'input.m4a', 'output.wav');
+
+            const data = ffmpeg.FS('readFile', 'output.wav');
+            const blob = new Blob([data.buffer], { type: 'audio/wav' });
+            
+            status.innerText = 'Selesai!';
+            downloadLink.href = URL.createObjectURL(blob);
+            downloadLink.download = file.name.replace('.m4a', '.wav');
+            downloadLink.classList.remove('hidden');
+            convertBtn.classList.add('hidden');
+        };
+    </script>
+</body>
+</html>
