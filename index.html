@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Minimalist Audio Converter</title>
+    <title>Audio Converter | Minimalist</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
     <style>
+        /* Efek visual saat file diseret */
         .drag-active { border-color: #4f46e5 !important; background-color: #18181b; }
     </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center font-sans">
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-center justify-center font-sans p-4">
 
     <div class="max-w-md w-full p-8 bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-800">
         <h1 class="text-xl font-bold mb-2 tracking-tight">Audio Converter</h1>
@@ -40,7 +41,7 @@
         const downloadLink = document.getElementById('downloadLink');
         const dropText = document.getElementById('dropText');
 
-        // Logic UI
+        // Trigger input file saat div diklik
         dropZone.onclick = () => uploader.click();
         
         uploader.onchange = (e) => {
@@ -50,7 +51,7 @@
             }
         };
 
-        // Drag & Drop
+        // Event listener untuk Drag & Drop
         ['dragover', 'dragleave', 'drop'].forEach(evt => {
             dropZone.addEventListener(evt, e => e.preventDefault());
         });
@@ -75,9 +76,14 @@
             if (!ffmpeg.isLoaded()) await ffmpeg.load();
 
             status.innerText = 'Converting...';
+            
+            // Tulis file ke virtual file system FFmpeg
             ffmpeg.FS('writeFile', 'input.m4a', await fetchFile(file));
+            
+            // Eksekusi konversi
             await ffmpeg.run('-i', 'input.m4a', 'output.wav');
 
+            // Baca hasil dari virtual file system
             const data = ffmpeg.FS('readFile', 'output.wav');
             const blob = new Blob([data.buffer], { type: 'audio/wav' });
             
